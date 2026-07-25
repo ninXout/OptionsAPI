@@ -1,5 +1,16 @@
 #pragma once
 
+/*
+Hello, and welcome to macro hell (sponsored by Erymanthus and ninXout)!
+
+If you're not exactly the type to hunker down and mentally unwrap these macros,
+feel free to head on over to https://github.com/ninXout/OptionsAPI/blob/main/README.md
+for specific usage examples instead.
+
+Good luck!
+-- Erymanthus
+*/
+
 #include <Geode/Geode.hpp>
 #include <Geode/ui/Button.hpp>
 
