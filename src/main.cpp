@@ -42,6 +42,18 @@ using namespace geode::prelude;
 		std::string m_description;\
 	};
 
+/*
+#define MAKE_ONEOF_STRING_STRUCT(type)\
+	struct type##OneOfStringSetting {\
+		std::string m_name;\
+		std::string m_modID;\
+		std::vector<std::string> m_options;\
+		type##OneOfStringOnLeftCallback m_onLeftCallback;\
+		type##OneOfStringOnRightCallback m_onRightCallback;\
+		type##InitiaCallbackOneOfString m_initial;\
+		std::string m_description;\
+	};
+*/
 
 #define START_STRUCT(type)\
 	MAKE_STRUCT_TOGGLE(type)\
@@ -172,6 +184,7 @@ $on_mod(Loaded) {
 }
 
 // keep for debugging
+/*
 double dummyValue = 150.;
 long otherDummy = 5000;
 std::string strDummy = "shane hollander";
@@ -369,6 +382,7 @@ $on_game(Loaded) {
 		};
 	}
 }
+*/
 
 // remove ifdefs once desktop also gets CBF overrides --raydeeux
 #ifdef GEODE_IS_DESKTOP

@@ -1,5 +1,5 @@
 {
-	"geode": "5.7.1",
+	"geode": "5.10.1",
 	"gd": {
 		"win": "2.2081",
 		"mac": "2.2081",
@@ -8,8 +8,9 @@
 	},
 	"id": "ninxout.options_api",
 	"name": "Options API",
-	"version": "v1.1.0",
+	"version": "v1.1.1",
 	"developers": ["ninXout", "RayDeeUx"],
+	"repository": "https://codeberg.org/RayDeeUx/OptionsAPI",
 	"description": "API for mods to add settings to vanilla GD menus with greater control.",
 	"early-load": true,
 	"api": {

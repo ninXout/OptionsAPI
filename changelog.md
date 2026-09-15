@@ -1,3 +1,6 @@
+# 1.1.1
+- Minor Refactors
+
 # 1.1.0
 - Expanded Options Types To Doubles/Floats, Longs/Ints, String, Labeled Buttons, And Buttons With Labels
   - This Changelog Item Means Nothing Much To The End User Except That Mods Can Add More Than Plain Old Checkboxes To The Options Menus You've Known (And Hopefully Love More Often Now)
