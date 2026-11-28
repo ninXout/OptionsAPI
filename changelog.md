@@ -1,4 +1,4 @@
-# 1.1.2 and 1.1.3
+# 1.1.2, 1.1.3, and 1.1.4
 - 2.2091 As A Game Update Was A Net Negative
 
 # 1.1.1

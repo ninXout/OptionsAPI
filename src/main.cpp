@@ -963,11 +963,13 @@ class $modify(OAPIPauseLayer, PauseLayer) {
 	void customSetup() {
 		PauseLayer::customSetup();
 		if (!this->m_mainLayer || !this->m_mainLayer->getChildByID("right-button-menu") || !PlayLayer::get()) return;
-		geode::Button* optionsAPIButton = geode::Button::createWithSpriteFrameName("GJ_optionsBtn02_001.png", [](auto sender) {
-				if (!PlayLayer::get()) return (void)geode::Notification::create("No PlayLayer found!", NotificationIcon::Error, 10.f);
-				OAPIGameOptionsLayer::create(PlayLayer::get())->show();
-			}
-		);
+		if (g_midToggles.empty() && g_midDoubles.empty() && g_midLongs.empty() && g_midStrings.empty() && g_midLabeledButtons.empty() && g_midGeodeButtonWithLabels.empty()) return;
+		CCSprite* fuckIt = CCSprite::createWithSpriteFrameName("GJ_optionsBtn02_001.png");
+		fuckIt->setScale(.7f);
+		geode::Button* optionsAPIButton = geode::Button::createWithNode(fuckIt, [](auto sender) {
+			if (!PlayLayer::get()) return (void)geode::Notification::create("No PlayLayer found!", NotificationIcon::Error, 10.f);
+			OAPIGameOptionsLayer::create(PlayLayer::get())->show();
+		});
 		this->m_mainLayer->getChildByID("right-button-menu")->addChild(optionsAPIButton);
 		this->m_mainLayer->getChildByID("right-button-menu")->updateLayout();
 	}
@@ -978,6 +980,7 @@ class $modify(OAPIEditorPauseLayer, EditorPauseLayer) {
 	bool init(LevelEditorLayer* lel) {
 		if (!EditorPauseLayer::init(lel)) return false;
 		if (!this->getChildByID("settings-menu")) return true;
+		if (g_editToggles.empty() && g_editDoubles.empty() && g_editLongs.empty() && g_editStrings.empty() && g_editLabeledButtons.empty() && g_editGeodeButtonWithLabels.empty()) return true;
 
 		CCNode* settingsMenu = this->getChildByID("settings-menu");
 
