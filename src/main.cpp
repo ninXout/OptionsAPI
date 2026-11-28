@@ -385,10 +385,11 @@ $on_game(Loaded) {
 #endif
 
 #define PRE_TOGGLES_START 5
-#define MID_TOGGLES_START 12
+#define MID_TOGGLES_START 1
 // so the tags in editoroptionslayer are all sorts of fucked
 // EDIT_TOGGLES_START is for the toggler's individual tags
 // ACTUAL_EDITOR_TOGGLER_COUNT is the # of togglers rob added (plus two invisible ones)
+// since 2.209, these values mean nothing now but why fix what aint broken
 #define EDIT_TOGGLES_START 200
 #define ACTUAL_EDITOR_TOGGLER_COUNT 25
 
@@ -857,6 +858,7 @@ class $modify(OAPIGameOptionsLayer, GameOptionsLayer) {
 #endif
 
 class OAPIGameOptionsLayer final : public GJOptionsLayer {
+public:
 	GJBaseGameLayer* m_baseGameLayer = nullptr;
 	static OAPIGameOptionsLayer* create(GJBaseGameLayer* gjbgl) {
 		auto ret = new OAPIGameOptionsLayer();
@@ -868,9 +870,13 @@ class OAPIGameOptionsLayer final : public GJOptionsLayer {
 		return nullptr;
 	}
 	bool init(GJBaseGameLayer* gjbgl) {
-		if (!gjbgl || !GJOptionsLayer::init(2, 0.f)) return false;
 		this->m_baseGameLayer = gjbgl;
-		this->setupOptions();
+		this->m_togglesPerPage = 16;
+		this->m_gap = 37.f;
+		this->m_offset = 32.f;
+		if (!gjbgl || !GJOptionsLayer::init(2, 280.f)) return false;
+		this->goToPage(this->m_maxPage);
+		this->goToPage(0);
 		return true;
 	}
 	DECLARE_DUMMY_CHECKBOX_FUNCTION
@@ -884,9 +890,6 @@ class OAPIGameOptionsLayer final : public GJOptionsLayer {
 		this->setUserFlag("chs000.customizepopupanimation/dont-animate", true);
 
 		// robtop i hate you so f!@$%^&*(*&^%$#$%^&*ing much right now --raydeeux
-		this->m_togglesPerPage = 12;
-		this->m_gap = 37.f;
-		this->m_offset = 32.f;
 
 		int index = MID_TOGGLES_START;
 
@@ -901,9 +904,14 @@ class OAPIGameOptionsLayer final : public GJOptionsLayer {
 
 		GRAB_ALL_OTHER_TYPES(mid, OAPIGameOptionsLayer, this->m_baseGameLayer->m_level->m_levelType == GJLevelType::Editor ? 1 : 0, this->m_baseGameLayer)
 	}
+
+	void didToggle(const int opt) override {
+		if (opt > MID_TOGGLES_START - 1) return std::next(g_midToggles.begin(), opt - MID_TOGGLES_START)->second.m_callback(m_baseGameLayer);
+	}
 };
 
 class OAPIEditorOptionsLayer final : public GJOptionsLayer {
+public:
 	static OAPIEditorOptionsLayer* create() {
 		auto ret = new OAPIEditorOptionsLayer();
 		if (ret->init()) {
@@ -914,8 +922,9 @@ class OAPIEditorOptionsLayer final : public GJOptionsLayer {
 		return nullptr;
 	}
 	bool init() override {
-		if (!GJOptionsLayer::init(1, 0.f)) return false;
-		this->setupOptions();
+		if (!GJOptionsLayer::init(1, 280.f)) return false;
+		this->goToPage(this->m_maxPage);
+		this->goToPage(0);
 		return true;
 	}
 	DECLARE_DUMMY_CHECKBOX_FUNCTION
@@ -937,6 +946,26 @@ class OAPIEditorOptionsLayer final : public GJOptionsLayer {
 		GRAB_FOR_EDITOR(m, x, edit, Long, OAPIEditorOptionsLayer, ACTUAL_EDITOR_TOGGLER_COUNT - EDIT_TOGGLES_START, Int, long, 2)
 
 		GRAB_ALL_OTHER_TYPES_FOR_EDITOR
+	}
+
+	void didToggle(const int opt) override {
+		if (opt > EDIT_TOGGLES_START - 1) return std::next(g_editToggles.begin(), opt - EDIT_TOGGLES_START)->second.m_callback();
+	}
+};
+
+#include <Geode/modify/PauseLayer.hpp>
+class $modify(OAPIPauseLayer, PauseLayer) {
+	void customSetup() {
+		PauseLayer::customSetup();
+		if (!this->m_mainLayer || !this->m_mainLayer->getChildByID("right-button-menu") || !PlayLayer::get()) return;
+		geode::Button* optionsAPIButton = geode::Button::createWithSpriteFrameName("GJ_optionsBtn02_001.png",
+			[](auto sender) {
+				if (!PlayLayer::get()) return (void)geode::Notification::create("No PlayLayer found!", NotificationIcon::Error, 10.f);
+				OAPIGameOptionsLayer::create(PlayLayer::get())->show();
+			}
+		);
+		this->m_mainLayer->getChildByID("right-button-menu")->addChild(optionsAPIButton);
+		this->m_mainLayer->getChildByID("right-button-menu")->updateLayout();
 	}
 };
 
@@ -971,8 +1000,8 @@ class $modify(OAPIGJOptionsLayer, GJOptionsLayer) {
 		if ((this->getUserFlag("use-edittoggles"_spr) && typeinfo_cast<OAPIEditorOptionsLayer*>(this)) || (this->getUserFlag("use-midtoggles"_spr) && typeinfo_cast<OAPIGameOptionsLayer*>(this)) || this->getUserFlag("use-pretoggles"_spr)) {
 			for (CCNode* child : this->m_buttonMenu->getChildrenExt()) {
 				if (!child || !child->getUserFlag("not-a-toggle"_spr) || child->getTag() < 0 || !child->getUserObject("page-number"_spr) || !typeinfo_cast<CCInteger*>(child->getUserObject("page-number"_spr))) {
-					log::info("child->getID(): {}", child->getID());
-					log::info("child->getUserObject(\"page-number\"_spr) != nullptr: {}", child->getUserObject("page-number"_spr) != nullptr);
+					// log::info("child->getID(): {}", child->getID());
+					// log::info("child->getUserObject(\"page-number\"_spr) != nullptr: {}", child->getUserObject("page-number"_spr) != nullptr);
 					if (child->getUserObject("page-number"_spr)) log::info("child page-number: {}", static_cast<CCInteger*>(child->getUserObject("page-number"_spr))->getValue());
 					continue;
 				}
