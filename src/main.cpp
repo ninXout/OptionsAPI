@@ -184,12 +184,12 @@ $on_mod(Loaded) {
 }
 
 // keep for debugging
-/*
+#define DEBUGGING
+#ifdef DEBUGGING
 double dummyValue = 150.;
 long otherDummy = 5000;
 std::string strDummy = "shane hollander";
 $on_game(Loaded) {
-	return; // uncomment this for debugging
 	Mod* mod = Mod::get();
 	std::string desc;
 	const std::string& trueDesc = FORMATTED_DESC;
@@ -382,7 +382,7 @@ $on_game(Loaded) {
 		};
 	}
 }
-*/
+#endif
 
 #define PRE_TOGGLES_START 5
 #define MID_TOGGLES_START 12
@@ -422,7 +422,9 @@ $on_game(Loaded) {
 #define MAKE_LABEL(someKey, someValue)\
 	CCLabelBMFont* label = CCLabelBMFont::create(someValue.m_name.c_str(), "bigFont.fnt");\
 	label->limitLabelWidth(idealWidth * .125f, .125f, .00001f);\
-	primaryElement->setID(fmt::format("companion-label"_spr, geode::utils::string::replace(someKey, "/", "-")));\
+	label->setTag(index);\
+	primaryElement->setID(fmt::format("{}-companion-label"_spr, geode::utils::string::replace(someKey, "/", "-")));\
+	primaryElement->setTag(index);\
 	container->addChild(label);\
 	container->updateLayout();
 
@@ -436,7 +438,8 @@ $on_game(Loaded) {
 	container->setPositionY(dummyCheckbox->getPositionY() - 5.f);\
 	container->ignoreAnchorPointForPosition(true);\
 	container->setUserObject("page-number"_spr, CCInteger::create(static_cast<CCInteger*>(dummyCheckbox->getUserObject("page-number"_spr))->getValue()));\
-	container->setUserFlag("not-a-toggle"_spr, true);
+	container->setUserFlag("not-a-toggle"_spr, true);\
+	container->setTag(index);
 
 #define SHOW_OPTIONS_API_INFORMATION\
 	FLAlertLayer* info = FLAlertLayer::create(nullptr, name.c_str(), geode::utils::string::replace(desc, "<c-ff0000>", "<c_>"), "OK", nullptr, 400.f, false, 0, 1.f);\
@@ -616,18 +619,18 @@ class $modify(OAPIGameLevelOptionsLayer, GameLevelOptionsLayer) {
 		// do this to add descriptions to low detail mode and disable shake
 		addToggle("Low Detail Mode", 1, m_level->m_lowDetailModeToggled, "Disables all objects marked as High Detail in the level."); // rewrite desc for consistency with shake trigger toggle. original desc: Toggles off all objects marked as High Detail.
 		addToggle("Disable Shake", 2, m_level->m_disableShakeToggled, "Disables all shake triggers in the level.");
-		#ifdef GEODE_IS_MOBILE
+		// #ifdef GEODE_IS_MOBILE
 		// do this to add CBF overrides to mirror vanilla GD vehavior --raydeeux
 		addToggle("Enable CBS", 3, m_level->m_cbsOverride == 1, "Force <cg>enable</c> <cy>Click Between Steps</c> on this level regardless of the global setting.");
 		addToggle("Disable CBS", 4, m_level->m_cbsOverride == 2, "Force <cr>disable</c> <cy>Click Between Steps</c> on this level regardless of the global setting.");
 
 		// robtop i hate you so FUCKING MUCH right now --raydeeux
 		if (auto enableCBF = GJOptionsLayer::getToggleButton(3); enableCBF) enableCBF->m_notClickable = 1;
-		else if (auto enableCBF = typeinfo_cast<CCMenuItemToggler*>(this->m_buttonMenu->getChildByTag(3))) enableCBF->m_notClickable = 1;
+		else if (auto enableCBFBackup = typeinfo_cast<CCMenuItemToggler*>(this->m_buttonMenu->getChildByTag(3))) enableCBFBackup->m_notClickable = 1;
 
 		if (auto disableCBF = GJOptionsLayer::getToggleButton(4); disableCBF) disableCBF->m_notClickable = 1;
-		else if (auto disableCBF = typeinfo_cast<CCMenuItemToggler*>(this->m_buttonMenu->getChildByTag(4))) disableCBF->m_notClickable = 1;
-		#endif
+		else if (auto disableCBFBackup = typeinfo_cast<CCMenuItemToggler*>(this->m_buttonMenu->getChildByTag(4))) disableCBFBackup->m_notClickable = 1;
+		// #endif
 
 		int index = PRE_TOGGLES_START;
 
@@ -853,17 +856,87 @@ class $modify(OAPIGameOptionsLayer, GameOptionsLayer) {
 };
 #endif
 
-class OAPIGameOptionsLayer : public GJOptionsLayer {
-	bool init() {
-		if (!GJOptionsLayer::init(2)) return false;
+class OAPIGameOptionsLayer final : public GJOptionsLayer {
+	GJBaseGameLayer* m_baseGameLayer = nullptr;
+	static OAPIGameOptionsLayer* create(GJBaseGameLayer* gjbgl) {
+		auto ret = new OAPIGameOptionsLayer();
+		if (gjbgl && ret && ret->init(gjbgl)) {
+			ret->autorelease();
+			return ret;
+		}
+		delete ret;
+		return nullptr;
+	}
+	bool init(GJBaseGameLayer* gjbgl) {
+		if (!gjbgl || !GJOptionsLayer::init(2, 0.f)) return false;
+		this->m_baseGameLayer = gjbgl;
+		this->setupOptions();
 		return true;
+	}
+	DECLARE_DUMMY_CHECKBOX_FUNCTION
+	void setupOptions() override {
+		this->setTag(20260219);
+		this->setUserObject("options-api"_spr, CCBool::create(true));
+		this->setUserFlag("modified-by-options-api"_spr);
+		this->setUserFlag("use-midtoggles"_spr, true);
+
+		this->setUserFlag("undefined0.draggable-popups/undraggable-popup", true);
+		this->setUserFlag("chs000.customizepopupanimation/dont-animate", true);
+
+		// robtop i hate you so f!@$%^&*(*&^%$#$%^&*ing much right now --raydeeux
+		this->m_togglesPerPage = 12;
+		this->m_gap = 37.f;
+		this->m_offset = 32.f;
+
+		int index = MID_TOGGLES_START;
+
+		for (const auto& [k, v] : g_midToggles) {
+			addToggle(v.m_name.c_str(), index, v.m_initial(m_baseGameLayer), v.m_description.c_str());
+			index++;
+		}
+
+		constexpr float idealWidth = 165.f;
+		GRAB(l, w, mid, Double, OAPIGameOptionsLayer, this->m_baseGameLayer->m_level->m_levelType == GJLevelType::Editor ? 1 : 0, Float, double, 2., this->m_baseGameLayer)
+		GRAB(m, x, mid, Long, OAPIGameOptionsLayer, this->m_baseGameLayer->m_level->m_levelType == GJLevelType::Editor ? 1 : 0, Int, long, 2, this->m_baseGameLayer)
+
+		GRAB_ALL_OTHER_TYPES(mid, OAPIGameOptionsLayer, this->m_baseGameLayer->m_level->m_levelType == GJLevelType::Editor ? 1 : 0, this->m_baseGameLayer)
 	}
 };
 
-class OAPIEditorOptionsLayer : public GJOptionsLayer {
-	bool init() {
-		if (!GJOptionsLayer::init(2)) return false;
+class OAPIEditorOptionsLayer final : public GJOptionsLayer {
+	static OAPIEditorOptionsLayer* create() {
+		auto ret = new OAPIEditorOptionsLayer();
+		if (ret->init()) {
+			ret->autorelease();
+			return ret;
+		}
+		delete ret;
+		return nullptr;
+	}
+	bool init() override {
+		if (!GJOptionsLayer::init(1, 0.f)) return false;
+		this->setupOptions();
 		return true;
+	}
+	DECLARE_DUMMY_CHECKBOX_FUNCTION
+	void setupOptions() override {
+		this->setUserFlag("use-edittoggles"_spr, true);
+
+		this->setUserFlag("undefined0.draggable-popups/undraggable-popup", true);
+		this->setUserFlag("chs000.customizepopupanimation/dont-animate", true);
+
+		int index = EDIT_TOGGLES_START; // bump this by 1 because rob added "Static Trace Arrows", "0181" --raydeeux
+
+		for (const auto& [k, v] : g_editToggles) {
+			addToggle(v.m_name.c_str(), index, v.m_initial(), v.m_description.c_str());
+			index++;
+		}
+
+		constexpr float idealWidth = 165.f;
+		GRAB_FOR_EDITOR(l, w, edit, Double, OAPIEditorOptionsLayer, ACTUAL_EDITOR_TOGGLER_COUNT - EDIT_TOGGLES_START, Float, double, 2.)
+		GRAB_FOR_EDITOR(m, x, edit, Long, OAPIEditorOptionsLayer, ACTUAL_EDITOR_TOGGLER_COUNT - EDIT_TOGGLES_START, Int, long, 2)
+
+		GRAB_ALL_OTHER_TYPES_FOR_EDITOR
 	}
 };
 
@@ -891,12 +964,18 @@ class $modify(OAPIGJOptionsLayer, GJOptionsLayer) {
 			}
 		}
 	}
+	#endif
 	void goToPage(int page) {
 		GJOptionsLayer::goToPage(page);
 
-		if (this->getUserFlag("use-edittoggles"_spr) || this->getUserFlag("use-midtoggles"_spr) || this->getUserFlag("use-pretoggles"_spr)) {
+		if ((this->getUserFlag("use-edittoggles"_spr) && typeinfo_cast<OAPIEditorOptionsLayer*>(this)) || (this->getUserFlag("use-midtoggles"_spr) && typeinfo_cast<OAPIGameOptionsLayer*>(this)) || this->getUserFlag("use-pretoggles"_spr)) {
 			for (CCNode* child : this->m_buttonMenu->getChildrenExt()) {
-				if (!child || !child->getUserFlag("not-a-toggle"_spr) || child->getTag() > -1 || !child->getUserObject("page-number"_spr) || !typeinfo_cast<CCInteger*>(child->getUserObject("page-number"_spr))) continue;
+				if (!child || !child->getUserFlag("not-a-toggle"_spr) || child->getTag() < 0 || !child->getUserObject("page-number"_spr) || !typeinfo_cast<CCInteger*>(child->getUserObject("page-number"_spr))) {
+					log::info("child->getID(): {}", child->getID());
+					log::info("child->getUserObject(\"page-number\"_spr) != nullptr: {}", child->getUserObject("page-number"_spr) != nullptr);
+					if (child->getUserObject("page-number"_spr)) log::info("child page-number: {}", static_cast<CCInteger*>(child->getUserObject("page-number"_spr))->getValue());
+					continue;
+				}
 				// log::info("child object name: {}", geode::cocos::getObjectName(child));
 				// log::info("static_cast<CCInteger*>(child->getUserObject(\"page-number\"_spr))->getValue(): {}", static_cast<CCInteger*>(child->getUserObject("page-number"_spr))->getValue());
 				// log::info("page: {}", page);
@@ -904,6 +983,7 @@ class $modify(OAPIGJOptionsLayer, GJOptionsLayer) {
 			}
 		}
 
+		#ifdef false
 		if (this->getTag() != 20260219 || !this->getUserFlag("modified-by-options-api"_spr) || !typeinfo_cast<CCBool*>(this->getUserObject("options-api"_spr)) || !static_cast<CCBool*>(this->getUserObject("options-api"_spr))->getValue() || !typeinfo_cast<GameOptionsLayer*>(this)) return;
 
 		OAPIGameOptionsLayer* fooBar = reinterpret_cast<OAPIGameOptionsLayer*>(this);
@@ -926,11 +1006,12 @@ class $modify(OAPIGJOptionsLayer, GJOptionsLayer) {
 			node->m_pListener = nullptr;
 			node->m_pfnSelector = nullptr;
 		}
+		#endif
 	}
-	#endif
 	void onInfo(CCObject* sender) {
 		if (!sender || sender->getTag() < 1) return GJOptionsLayer::onInfo(sender);
 		if (!this->getUserFlag("use-edittoggles"_spr) && !this->getUserFlag("use-midtoggles"_spr) && !this->getUserFlag("use-pretoggles"_spr)) return GJOptionsLayer::onInfo(sender);
+		if ((this->getUserFlag("use-edittoggles"_spr) && !typeinfo_cast<OAPIEditorOptionsLayer*>(this)) || (this->getUserFlag("use-midtoggles"_spr) && !typeinfo_cast<OAPIGameOptionsLayer*>(this))) return GJOptionsLayer::onInfo(sender);
 
 		const int senderTag = sender->getTag();
 		if (this->getUserFlag("use-edittoggles"_spr)) {
