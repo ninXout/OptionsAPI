@@ -415,7 +415,7 @@ $on_game(Loaded) {
 		if ((stupidSum % this->m_togglesPerPage) != 0) page++;\
 		CCMenuItemToggler* placeholder = typeinfo_cast<CCMenuItemToggler*>(this->m_buttonMenu->getChildByTag(tag));\
 		if (!placeholder) return nullptr;\
-		placeholder->setID(fmt::format("if-you-activate-me-via-devtools-the-game-will-crash-{}"_spr, tag));\
+		placeholder->setID(fmt::format("i-belong-in-page-{}-if-you-activate-me-via-devtools-the-game-will-crash-{}"_spr, page, tag));\
 		DISABLE_TOGGLER(placeholder)\
 		placeholder->setUserObject("page-number"_spr, CCInteger::create(page));\
 		return placeholder;\
@@ -435,11 +435,12 @@ $on_game(Loaded) {
 	container->addChild(primaryElement);\
 	container->setLayout(RowLayout::create()->setAutoScale(true)->setDefaultScaleLimits(.0001f, 1.f)->setGap(15.f)->setCrossAxisOverflow(true));\
 	this->m_buttonMenu->addChild(container);\
-	container->setID(fmt::format("{}"_spr, geode::utils::string::replace(someKey, "/", "-")));\
+	auto pageNumber = static_cast<CCInteger*>(dummyCheckbox->getUserObject("page-number"_spr))->getValue();\
+	container->setID(fmt::format("page-{}-{}"_spr, pageNumber, geode::utils::string::replace(someKey, "/", "-")));\
 	container->setPosition(dummyCheckbox->getPosition() - (dummyCheckbox->getContentSize() / 2.f));\
 	container->setPositionY(dummyCheckbox->getPositionY() - 5.f);\
 	container->ignoreAnchorPointForPosition(true);\
-	container->setUserObject("page-number"_spr, CCInteger::create(static_cast<CCInteger*>(dummyCheckbox->getUserObject("page-number"_spr))->getValue()));\
+	container->setUserObject("page-number"_spr, CCInteger::create(pageNumber));\
 	container->setUserFlag("not-a-toggle"_spr, true);\
 	container->setTag(index);
 
@@ -566,7 +567,7 @@ $on_game(Loaded) {
 
 #define GRAB_ALL_OTHER_TYPES_FOR_EDITOR\
 	for (const auto& [n, y] : g_editStrings) {\
-		CCMenuItemToggler* dummyCheckbox = OAPIEditorOptionsLayer::addDummyCheckboxWithDescription(index, y.m_description, EDIT_TOGGLES_START);\
+		CCMenuItemToggler* dummyCheckbox = OAPIEditorOptionsLayer::addDummyCheckboxWithDescription(index, y.m_description, 0);\
 		DUMMY_CHECKBOX_SANITY_CHECK\
 		SET_UP_TEXTINPUT_USING(y, Any)\
 		primaryElement->setCallback([callback = y.m_callback](const std::string& input) {\
@@ -577,7 +578,7 @@ $on_game(Loaded) {
 		index++;\
 	}\
 	for (const auto& [o, z] : g_editLabeledButtons) {\
-		CCMenuItemToggler* dummyCheckbox = OAPIEditorOptionsLayer::addDummyCheckboxWithDescription(index, z.m_description, EDIT_TOGGLES_START);\
+		CCMenuItemToggler* dummyCheckbox = OAPIEditorOptionsLayer::addDummyCheckboxWithDescription(index, z.m_description, 0);\
 		DUMMY_CHECKBOX_SANITY_CHECK\
 		ButtonSprite* btnSprite = ButtonSprite::create(z.m_name.c_str(), "bigFont.fnt", "GJ_button_01.png");\
 		CCMenuItemSpriteExtra* primaryElement = geode::cocos::CCMenuItemExt::createSpriteExtra(btnSprite, [callback = z.m_callback](CCMenuItemSpriteExtra* btn) {\
@@ -589,7 +590,7 @@ $on_game(Loaded) {
 		index++;\
 	}\
 	for (const auto& [p, a] : g_editGeodeButtonWithLabels) {\
-		CCMenuItemToggler* dummyCheckbox = OAPIEditorOptionsLayer::addDummyCheckboxWithDescription(index, a.m_description, EDIT_TOGGLES_START);\
+		CCMenuItemToggler* dummyCheckbox = OAPIEditorOptionsLayer::addDummyCheckboxWithDescription(index, a.m_description, 0);\
 		DUMMY_CHECKBOX_SANITY_CHECK\
 		geode::Button* primaryElement = a.m_button.data();\
 		primaryElement->setActivateCallback([callback = a.m_callback](geode::Button*) {\
@@ -996,6 +997,8 @@ class $modify(OAPIEditorPauseLayer, EditorPauseLayer) {
 		bg->setLayout(SimpleRowLayout::create()->setGap(5.f)->setMainAxisScaling(AxisScaling::Scale)->setCrossAxisScaling(AxisScaling::Scale)->setPadding({8.f, 4.f, 8.f, 6.f}));
 		bg->setID("options-button-background-sprite"_spr);
 
+		sprite->setScale(1.f);
+
 		geode::Button* btn = geode::Button::createWithNode(bg, [](auto sender) {
 			OAPIEditorOptionsLayer::create()->show();
 		});
@@ -1045,9 +1048,9 @@ class $modify(OAPIGJOptionsLayer, GJOptionsLayer) {
 				if (!child || !child->getUserFlag("not-a-toggle"_spr) || child->getTag() < 0 || !child->getUserObject("page-number"_spr) || !typeinfo_cast<CCInteger*>(child->getUserObject("page-number"_spr))) {
 					// log::info("child->getID(): {}", child->getID());
 					// log::info("child->getUserObject(\"page-number\"_spr) != nullptr: {}", child->getUserObject("page-number"_spr) != nullptr);
-					if (child->getUserObject("page-number"_spr)) log::info("child page-number: {}", static_cast<CCInteger*>(child->getUserObject("page-number"_spr))->getValue());
 					continue;
 				}
+				// if (child->getUserObject("page-number"_spr)) log::info("{} {} page-number: {}", geode::cocos::getObjectName(child), child->getID(), static_cast<CCInteger*>(child->getUserObject("page-number"_spr))->getValue());
 				// log::info("child object name: {}", geode::cocos::getObjectName(child));
 				// log::info("static_cast<CCInteger*>(child->getUserObject(\"page-number\"_spr))->getValue(): {}", static_cast<CCInteger*>(child->getUserObject("page-number"_spr))->getValue());
 				// log::info("page: {}", page);
