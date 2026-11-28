@@ -1,5 +1,5 @@
 # 1.1.2
-- 2.2091 As A Game Update Was A Net Negtive
+- 2.2091 As A Game Update Was A Net Negative
 
 # 1.1.1
 - Minor Refactors
