@@ -184,7 +184,7 @@ $on_mod(Loaded) {
 }
 
 // keep for debugging
-#define DEBUGGING
+// #define DEBUGGING
 #ifdef DEBUGGING
 double dummyValue = 150.;
 long otherDummy = 5000;
