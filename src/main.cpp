@@ -384,13 +384,7 @@ $on_game(Loaded) {
 }
 */
 
-// remove ifdefs once desktop also gets CBF overrides --raydeeux
-#ifdef GEODE_IS_DESKTOP
-#define PRE_TOGGLES_START 3
-#endif
-#ifdef GEODE_IS_MOBILE
 #define PRE_TOGGLES_START 5
-#endif
 #define MID_TOGGLES_START 12
 // so the tags in editoroptionslayer are all sorts of fucked
 // EDIT_TOGGLES_START is for the toggler's individual tags
@@ -655,6 +649,7 @@ class $modify(OAPIGameLevelOptionsLayer, GameLevelOptionsLayer) {
 	}
 };
 
+#ifdef false
 #include <Geode/modify/GameOptionsLayer.hpp>
 class $modify(OAPIGameOptionsLayer, GameOptionsLayer) {
 	// sorry for swearing in source code nin, you know how it is with me seeing rob fumble harder than the average NFL player --raydeeux
@@ -856,17 +851,30 @@ class $modify(OAPIGameOptionsLayer, GameOptionsLayer) {
 		}
 	}
 };
+#endif
+
+class OAPIGameOptionsLayer : public GJOptionsLayer {
+	bool init() {
+		if (!GJOptionsLayer::init(2)) return false;
+		return true;
+	}
+};
+
+class OAPIEditorOptionsLayer : public GJOptionsLayer {
+	bool init() {
+		if (!GJOptionsLayer::init(2)) return false;
+		return true;
+	}
+};
 
 /*
-welcome 2.208!
-this stupid hook was necessary because robtop did a stupid thing
-where the Ignore Damage toggle visually became a part of the page
-w/o being a part of the GJOptionsPage pagination system.
-so a lot of node tagging and node casting had to happen.
+welcome 2.2091!
+shit got a lot less insane now.
 --raydeeux
 */
 #include <Geode/modify/GJOptionsLayer.hpp>
 class $modify(OAPIGJOptionsLayer, GJOptionsLayer) {
+	#ifdef false
 	void stupidSongAndDance(CCNode* parent, int page) {
 		if (!parent) return;
 		for (CCNode* child : parent->getChildrenExt()) {
@@ -919,6 +927,7 @@ class $modify(OAPIGJOptionsLayer, GJOptionsLayer) {
 			node->m_pfnSelector = nullptr;
 		}
 	}
+	#endif
 	void onInfo(CCObject* sender) {
 		if (!sender || sender->getTag() < 1) return GJOptionsLayer::onInfo(sender);
 		if (!this->getUserFlag("use-edittoggles"_spr) && !this->getUserFlag("use-midtoggles"_spr) && !this->getUserFlag("use-pretoggles"_spr)) return GJOptionsLayer::onInfo(sender);
@@ -937,6 +946,7 @@ class $modify(OAPIGJOptionsLayer, GJOptionsLayer) {
 	}
 };
 
+#ifdef false
 #include <Geode/modify/EditorOptionsLayer.hpp>
 class $modify(OAPIEditorOptionsLayer, EditorOptionsLayer) {
 	static void onModify(auto& self) {
@@ -974,3 +984,4 @@ class $modify(OAPIEditorOptionsLayer, EditorOptionsLayer) {
 		EditorOptionsLayer::didToggle(opt);
 	}
 };
+#endif
