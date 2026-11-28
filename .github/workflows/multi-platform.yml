@@ -39,6 +39,8 @@ jobs:
       - name: Build the mod
         uses: geode-sdk/build-geode-mod@main
         with:
+          bindings: nwo5-trg/bindings
+          bindings-ref: daily-10
           combine: true
           target: ${{ matrix.config.target }}
 
