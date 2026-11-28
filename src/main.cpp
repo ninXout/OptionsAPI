@@ -871,7 +871,7 @@ public:
 	}
 	bool init(GJBaseGameLayer* gjbgl) {
 		this->m_baseGameLayer = gjbgl;
-		this->m_togglesPerPage = 16;
+		this->m_togglesPerPage = 14;
 		this->m_gap = 37.f;
 		this->m_offset = 32.f;
 		if (!gjbgl || !GJOptionsLayer::init(2, 280.f)) return false;
