@@ -922,6 +922,9 @@ public:
 		return nullptr;
 	}
 	bool init() override {
+		this->m_togglesPerPage = 14;
+		this->m_gap = 37.f;
+		this->m_offset = 32.f;
 		if (!GJOptionsLayer::init(1, 280.f)) return false;
 		this->goToPage(this->m_maxPage);
 		this->goToPage(0);
@@ -958,14 +961,54 @@ class $modify(OAPIPauseLayer, PauseLayer) {
 	void customSetup() {
 		PauseLayer::customSetup();
 		if (!this->m_mainLayer || !this->m_mainLayer->getChildByID("right-button-menu") || !PlayLayer::get()) return;
-		geode::Button* optionsAPIButton = geode::Button::createWithSpriteFrameName("GJ_optionsBtn02_001.png",
-			[](auto sender) {
+		geode::Button* optionsAPIButton = geode::Button::createWithSpriteFrameName("GJ_optionsBtn02_001.png", [](auto sender) {
 				if (!PlayLayer::get()) return (void)geode::Notification::create("No PlayLayer found!", NotificationIcon::Error, 10.f);
 				OAPIGameOptionsLayer::create(PlayLayer::get())->show();
 			}
 		);
 		this->m_mainLayer->getChildByID("right-button-menu")->addChild(optionsAPIButton);
 		this->m_mainLayer->getChildByID("right-button-menu")->updateLayout();
+	}
+};
+
+#include <Geode/modify/EditorPauseLayer.hpp>
+class $modify(OAPIEditorPauseLayer, EditorPauseLayer) {
+	bool init(LevelEditorLayer* lel) {
+		if (!EditorPauseLayer::init(lel)) return false;
+		if (!this->getChildByID("settings-menu")) return true;
+
+		CCNode* settingsMenu = this->getChildByID("settings-menu");
+
+		auto bg = NineSlice::create("GJ_button_05.png");
+		bg->setContentSize({82.f, 26.f});
+
+		geode::Label* label = Label::create("Options", "bigFont.fnt");
+		label->setLimitLabelWidth(56.f, 0.5f, 0.01f);
+		label->setID("options-button-label"_spr);
+
+		CCSprite* sprite = CCSprite::createWithSpriteFrameName("GJ_sSettingsIcon_001.png");
+		sprite->setColor({127, 255, 0});
+		sprite->setID("options-button-sprite"_spr);
+
+		bg->addChild(label);
+		bg->addChild(sprite);
+		bg->setLayout(SimpleRowLayout::create()->setGap(5.f)->setMainAxisScaling(AxisScaling::Scale)->setCrossAxisScaling(AxisScaling::Scale)->setPadding({8.f, 4.f, 8.f, 6.f}));
+		bg->setID("options-button-background-sprite"_spr);
+
+		geode::Button* btn = geode::Button::createWithNode(bg, [](auto sender) {
+			OAPIEditorOptionsLayer::create()->show();
+		});
+		btn->setID("options-button"_spr);
+
+		sprite->setScale(.12f);
+		settingsMenu->addChild(btn);
+
+		settingsMenu->runAction(geode::cocos::CallFuncExt::create([btnRef = geode::Ref(btn), settingsMenuRef = geode::Ref(settingsMenu)]() {
+			btnRef->setZOrder(-20262811);
+			settingsMenuRef->updateLayout();
+		}));
+
+		return true;
 	}
 };
 
