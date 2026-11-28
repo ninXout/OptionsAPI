@@ -390,7 +390,8 @@ $on_game(Loaded) {
 // EDIT_TOGGLES_START is for the toggler's individual tags
 // ACTUAL_EDITOR_TOGGLER_COUNT is the # of togglers rob added (plus two invisible ones)
 // since 2.209, these values mean nothing now but why fix what aint broken
-#define EDIT_TOGGLES_START 200
+#define EDIT_TOGGLES_START 1
+// kept for historical purposes
 #define ACTUAL_EDITOR_TOGGLER_COUNT 25
 
 #define DISABLE_TOGGLER(placeholder)\
@@ -409,7 +410,7 @@ $on_game(Loaded) {
 	CCMenuItemToggler* addDummyCheckboxWithDescription(const int tag, const std::string_view desc, const int offsetBecauseOfStupidNoclipToggleOrOtherStupidReason = 0) {\
 		if (!this->m_buttonMenu) return nullptr;\
 		addToggle(" ", tag, false, desc.data());\
-		const int stupidSum = tag + offsetBecauseOfStupidNoclipToggleOrOtherStupidReason + (this->getUserFlag("use-edittoggles"_spr) ? 1 : 0);\
+		const int stupidSum = tag + offsetBecauseOfStupidNoclipToggleOrOtherStupidReason;\
 		int page = (stupidSum / this->m_togglesPerPage);\
 		if ((stupidSum % this->m_togglesPerPage) != 0) page++;\
 		CCMenuItemToggler* placeholder = typeinfo_cast<CCMenuItemToggler*>(this->m_buttonMenu->getChildByTag(tag));\
@@ -565,7 +566,7 @@ $on_game(Loaded) {
 
 #define GRAB_ALL_OTHER_TYPES_FOR_EDITOR\
 	for (const auto& [n, y] : g_editStrings) {\
-		CCMenuItemToggler* dummyCheckbox = OAPIEditorOptionsLayer::addDummyCheckboxWithDescription(index, y.m_description, ACTUAL_EDITOR_TOGGLER_COUNT - EDIT_TOGGLES_START);\
+		CCMenuItemToggler* dummyCheckbox = OAPIEditorOptionsLayer::addDummyCheckboxWithDescription(index, y.m_description, EDIT_TOGGLES_START);\
 		DUMMY_CHECKBOX_SANITY_CHECK\
 		SET_UP_TEXTINPUT_USING(y, Any)\
 		primaryElement->setCallback([callback = y.m_callback](const std::string& input) {\
@@ -576,7 +577,7 @@ $on_game(Loaded) {
 		index++;\
 	}\
 	for (const auto& [o, z] : g_editLabeledButtons) {\
-		CCMenuItemToggler* dummyCheckbox = OAPIEditorOptionsLayer::addDummyCheckboxWithDescription(index, z.m_description, ACTUAL_EDITOR_TOGGLER_COUNT - EDIT_TOGGLES_START);\
+		CCMenuItemToggler* dummyCheckbox = OAPIEditorOptionsLayer::addDummyCheckboxWithDescription(index, z.m_description, EDIT_TOGGLES_START);\
 		DUMMY_CHECKBOX_SANITY_CHECK\
 		ButtonSprite* btnSprite = ButtonSprite::create(z.m_name.c_str(), "bigFont.fnt", "GJ_button_01.png");\
 		CCMenuItemSpriteExtra* primaryElement = geode::cocos::CCMenuItemExt::createSpriteExtra(btnSprite, [callback = z.m_callback](CCMenuItemSpriteExtra* btn) {\
@@ -588,7 +589,7 @@ $on_game(Loaded) {
 		index++;\
 	}\
 	for (const auto& [p, a] : g_editGeodeButtonWithLabels) {\
-		CCMenuItemToggler* dummyCheckbox = OAPIEditorOptionsLayer::addDummyCheckboxWithDescription(index, a.m_description, ACTUAL_EDITOR_TOGGLER_COUNT - EDIT_TOGGLES_START);\
+		CCMenuItemToggler* dummyCheckbox = OAPIEditorOptionsLayer::addDummyCheckboxWithDescription(index, a.m_description, EDIT_TOGGLES_START);\
 		DUMMY_CHECKBOX_SANITY_CHECK\
 		geode::Button* primaryElement = a.m_button.data();\
 		primaryElement->setActivateCallback([callback = a.m_callback](geode::Button*) {\
@@ -899,14 +900,14 @@ public:
 		}
 
 		constexpr float idealWidth = 165.f;
-		GRAB(l, w, mid, Double, OAPIGameOptionsLayer, this->m_baseGameLayer->m_level->m_levelType == GJLevelType::Editor ? 1 : 0, Float, double, 2., this->m_baseGameLayer)
-		GRAB(m, x, mid, Long, OAPIGameOptionsLayer, this->m_baseGameLayer->m_level->m_levelType == GJLevelType::Editor ? 1 : 0, Int, long, 2, this->m_baseGameLayer)
+		GRAB(l, w, mid, Double, OAPIGameOptionsLayer, 0, Float, double, 2., this->m_baseGameLayer)
+		GRAB(m, x, mid, Long, OAPIGameOptionsLayer, 0, Int, long, 2, this->m_baseGameLayer)
 
-		GRAB_ALL_OTHER_TYPES(mid, OAPIGameOptionsLayer, this->m_baseGameLayer->m_level->m_levelType == GJLevelType::Editor ? 1 : 0, this->m_baseGameLayer)
+		GRAB_ALL_OTHER_TYPES(mid, OAPIGameOptionsLayer, 0, this->m_baseGameLayer)
 	}
 
 	void didToggle(const int opt) override {
-		if (opt > MID_TOGGLES_START - 1) return std::next(g_midToggles.begin(), opt - MID_TOGGLES_START)->second.m_callback(m_baseGameLayer);
+		return std::next(g_midToggles.begin(), opt - MID_TOGGLES_START)->second.m_callback(m_baseGameLayer);
 	}
 };
 
@@ -945,14 +946,14 @@ public:
 		}
 
 		constexpr float idealWidth = 165.f;
-		GRAB_FOR_EDITOR(l, w, edit, Double, OAPIEditorOptionsLayer, ACTUAL_EDITOR_TOGGLER_COUNT - EDIT_TOGGLES_START, Float, double, 2.)
-		GRAB_FOR_EDITOR(m, x, edit, Long, OAPIEditorOptionsLayer, ACTUAL_EDITOR_TOGGLER_COUNT - EDIT_TOGGLES_START, Int, long, 2)
+		GRAB_FOR_EDITOR(l, w, edit, Double, OAPIEditorOptionsLayer, 0, Float, double, 2.)
+		GRAB_FOR_EDITOR(m, x, edit, Long, OAPIEditorOptionsLayer, 0, Int, long, 2)
 
 		GRAB_ALL_OTHER_TYPES_FOR_EDITOR
 	}
 
 	void didToggle(const int opt) override {
-		if (opt > EDIT_TOGGLES_START - 1) return std::next(g_editToggles.begin(), opt - EDIT_TOGGLES_START)->second.m_callback();
+		return std::next(g_editToggles.begin(), opt - EDIT_TOGGLES_START)->second.m_callback();
 	}
 };
 
@@ -1000,7 +1001,6 @@ class $modify(OAPIEditorPauseLayer, EditorPauseLayer) {
 		});
 		btn->setID("options-button"_spr);
 
-		sprite->setScale(.12f);
 		settingsMenu->addChild(btn);
 
 		settingsMenu->runAction(geode::cocos::CallFuncExt::create([btnRef = geode::Ref(btn), settingsMenuRef = geode::Ref(settingsMenu)]() {
